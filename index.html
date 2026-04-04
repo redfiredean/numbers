@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Number Guesser</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0f0c29;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      color: #fff;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 24px;
+      padding: 48px 40px;
+      width: 440px;
+      max-width: 95vw;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(90deg, #a78bfa, #60a5fa, #34d399);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      color: rgba(255,255,255,0.45);
+      font-size: 0.9rem;
+      margin-bottom: 32px;
+    }
+
+    /* Guess bubbles */
+    .guesses-track {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 32px;
+    }
+
+    .bubble {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      transition: all 0.3s ease;
+    }
+
+    .bubble.used-low  { background: #3b82f6; border-color: #60a5fa; color: #fff; }
+    .bubble.used-high { background: #f97316; border-color: #fb923c; color: #fff; }
+    .bubble.used-win  { background: #10b981; border-color: #34d399; color: #fff; }
+
+    /* Range indicator */
+    .range-bar-wrap {
+      position: relative;
+      height: 6px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 99px;
+      margin-bottom: 28px;
+      overflow: visible;
+    }
+
+    .range-fill {
+      position: absolute;
+      top: 0;
+      height: 100%;
+      background: linear-gradient(90deg, #a78bfa, #60a5fa);
+      border-radius: 99px;
+      transition: all 0.4s ease;
+    }
+
+    .range-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.4);
+      margin-bottom: 24px;
+      margin-top: -20px;
+    }
+
+    /* Message */
+    .message {
+      min-height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-bottom: 28px;
+      transition: all 0.3s ease;
+    }
+
+    .message.low  { color: #60a5fa; }
+    .message.high { color: #fb923c; }
+    .message.win  { color: #34d399; }
+    .message.lose { color: #f87171; }
+    .message.idle { color: rgba(255,255,255,0.5); }
+
+    /* Input row */
+    .input-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    input[type="number"] {
+      flex: 1;
+      background: rgba(255,255,255,0.08);
+      border: 1.5px solid rgba(255,255,255,0.15);
+      border-radius: 12px;
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 600;
+      padding: 14px 18px;
+      outline: none;
+      transition: border-color 0.2s;
+      -moz-appearance: textfield;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    input[type="number"]:focus {
+      border-color: #a78bfa;
+    }
+
+    input[type="number"]:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    button {
+      background: linear-gradient(135deg, #a78bfa, #60a5fa);
+      border: none;
+      border-radius: 12px;
+      color: #fff;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 14px 22px;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    button:hover:not(:disabled) { opacity: 0.88; }
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* Play again */
+    .play-again {
+      margin-top: 20px;
+      background: rgba(255,255,255,0.08);
+      border: 1.5px solid rgba(255,255,255,0.15);
+      border-radius: 12px;
+      color: rgba(255,255,255,0.75);
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 12px;
+      width: 100%;
+      transition: background 0.2s;
+      display: none;
+    }
+
+    .play-again:hover { background: rgba(255,255,255,0.14); }
+    .play-again.visible { display: block; }
+
+    /* History */
+    .history {
+      margin-top: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .history-chip {
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 99px;
+      animation: popIn 0.3s ease;
+    }
+
+    .history-chip.low  { background: rgba(96,165,250,0.15); color: #60a5fa; border: 1px solid rgba(96,165,250,0.3); }
+    .history-chip.high { background: rgba(249,115,22,0.15); color: #fb923c; border: 1px solid rgba(249,115,22,0.3); }
+
+    @keyframes popIn {
+      from { transform: scale(0.7); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%       { transform: translateX(-8px); }
+      40%       { transform: translateX(8px); }
+      60%       { transform: translateX(-5px); }
+      80%       { transform: translateX(5px); }
+    }
+
+    .shake { animation: shake 0.4s ease; }
+  </style>
+</head>
+<body>
+<div class="card" id="card">
+  <h1>Number Guesser</h1>
+  <p class="subtitle">I'm thinking of a number between 1 and 100</p>
+
+  <div class="guesses-track" id="guessTrack"></div>
+
+  <div class="range-bar-wrap">
+    <div class="range-fill" id="rangeFill" style="left:0%; width:100%"></div>
+  </div>
+  <div class="range-labels">
+    <span id="loLabel">1</span>
+    <span id="hiLabel">100</span>
+  </div>
+
+  <div class="message idle" id="message">Make your first guess!</div>
+
+  <div class="input-row">
+    <input type="number" id="guessInput" min="1" max="100" placeholder="1–100" autofocus>
+    <button id="guessBtn" onclick="submitGuess()">Guess</button>
+  </div>
+
+  <div class="history" id="history"></div>
+
+  <button class="play-again" id="playAgain" onclick="reset()">Play Again</button>
+</div>
+
+<script>
+  const MAX = 7;
+  let secret, guessCount, low, high, done;
+
+  function reset() {
+    secret     = Math.floor(Math.random() * 100) + 1;
+    guessCount = 0;
+    low        = 1;
+    high       = 100;
+    done       = false;
+
+    document.getElementById('message').className    = 'message idle';
+    document.getElementById('message').textContent  = 'Make your first guess!';
+    document.getElementById('history').innerHTML    = '';
+    document.getElementById('guessInput').value     = '';
+    document.getElementById('guessInput').disabled  = false;
+    document.getElementById('guessBtn').disabled    = false;
+    document.getElementById('playAgain').classList.remove('visible');
+    document.getElementById('loLabel').textContent  = '1';
+    document.getElementById('hiLabel').textContent  = '100';
+    document.getElementById('rangeFill').style.left  = '0%';
+    document.getElementById('rangeFill').style.width = '100%';
+
+    buildTrack();
+    document.getElementById('guessInput').focus();
+  }
+
+  function buildTrack() {
+    const track = document.getElementById('guessTrack');
+    track.innerHTML = '';
+    for (let i = 0; i < MAX; i++) {
+      const b = document.createElement('div');
+      b.className = 'bubble';
+      b.id = `bubble-${i}`;
+      track.appendChild(b);
+    }
+  }
+
+  function updateRangeBar() {
+    const fill = document.getElementById('rangeFill');
+    const leftPct  = ((low - 1) / 99) * 100;
+    const widthPct = ((high - low) / 99) * 100;
+    fill.style.left  = leftPct + '%';
+    fill.style.width = widthPct + '%';
+    document.getElementById('loLabel').textContent = low;
+    document.getElementById('hiLabel').textContent = high;
+  }
+
+  function submitGuess() {
+    if (done) return;
+
+    const input = document.getElementById('guessInput');
+    const val   = parseInt(input.value, 10);
+
+    if (isNaN(val) || val < 1 || val > 100) {
+      input.classList.add('shake');
+      setTimeout(() => input.classList.remove('shake'), 400);
+      return;
+    }
+
+    const bubble  = document.getElementById(`bubble-${guessCount}`);
+    const msgEl   = document.getElementById('message');
+    const histEl  = document.getElementById('history');
+    const left    = MAX - guessCount - 1;
+
+    guessCount++;
+    input.value = '';
+
+    if (val === secret) {
+      bubble.textContent = val;
+      bubble.classList.add('used-win');
+      msgEl.className   = 'message win';
+      msgEl.textContent = `🎉 ${val} is correct! You got it in ${guessCount} guess${guessCount === 1 ? '' : 'es'}!`;
+      endGame();
+      return;
+    }
+
+    const dir = val < secret ? 'low' : 'high';
+    bubble.textContent = val;
+    bubble.classList.add(dir === 'low' ? 'used-low' : 'used-high');
+
+    const chip = document.createElement('div');
+    chip.className = `history-chip ${dir}`;
+
+    if (dir === 'low') {
+      msgEl.className   = 'message low';
+      msgEl.textContent = left
+        ? `↑ Too low! ${left} guess${left === 1 ? '' : 'es'} left.`
+        : `↑ Too low!`;
+      chip.textContent  = `${val} ↑`;
+      if (val >= low) low = val + 1;
+    } else {
+      msgEl.className   = 'message high';
+      msgEl.textContent = left
+        ? `↓ Too high! ${left} guess${left === 1 ? '' : 'es'} left.`
+        : `↓ Too high!`;
+      chip.textContent  = `${val} ↓`;
+      if (val <= high) high = val - 1;
+    }
+
+    histEl.appendChild(chip);
+    updateRangeBar();
+
+    if (guessCount >= MAX) {
+      msgEl.className   = 'message lose';
+      msgEl.textContent = `💀 Out of guesses. The number was ${secret}.`;
+      endGame();
+    } else {
+      input.focus();
+    }
+  }
+
+  function endGame() {
+    done = true;
+    document.getElementById('guessInput').disabled = true;
+    document.getElementById('guessBtn').disabled   = true;
+    document.getElementById('playAgain').classList.add('visible');
+  }
+
+  // Allow Enter key
+  document.getElementById('guessInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') submitGuess();
+  });
+
+  reset();
+</script>
+</body>
+</html>
