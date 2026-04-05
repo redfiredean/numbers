@@ -304,6 +304,7 @@
   <div class="history" id="history"></div>
 
   <button class="play-again" id="playAgain" onclick="reset()">Play Again</button>
+  <button class="play-again visible" id="titleBtn" onclick="goToTitle()" style="margin-top:10px">Back to Title</button>
 </div>
 
 <script>
@@ -469,6 +470,17 @@
     }
     draw();
     setTimeout(() => { cancelAnimationFrame(frame); canvas.remove(); }, 4000);
+  }
+
+  function goToTitle() {
+    const title = document.getElementById('titleScreen');
+    const card  = document.getElementById('card');
+    card.style.display   = 'none';
+    title.style.display  = 'flex';
+    title.style.opacity  = '0';
+    title.classList.remove('fade-out');
+    setTimeout(() => title.style.opacity = '1', 10);
+    title.style.transition = 'opacity 0.6s ease';
   }
 
   function startGame() {
